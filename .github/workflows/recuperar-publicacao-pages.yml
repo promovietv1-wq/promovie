@@ -8,33 +8,38 @@ on:
 
 permissions:
   contents: read
-  pages: write
+  actions: write
 
 jobs:
   liberar-fila:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
-      - name: Cancelar somente o deploy antigo identificado como travado
+      - name: Cancelar somente as duas publicacoes obsoletas de Psicoterapia
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          STALE_SHA: 1bdbe87291c802a973b2417f90a3c28c4ed33f48
         shell: bash
         run: |
           set -euo pipefail
-          # O deploy de 1bdbe... falhou, mas o GitHub Pages o deixou como
-          # "in progress", bloqueando as publicacoes seguintes.
-          # Esta rotina nao cancela nenhuma publicacao de outro commit.
-          echo "Verificando deploy antigo do Pages: ${STALE_SHA}"
-          status="$(gh api -H 'Accept: application/vnd.github+json' "repos/${REPO}/pages/deployments/${STALE_SHA}" --jq '.status')"
-          echo "Situacao registrada pelo GitHub: ${status}"
-          case "${status}" in
-            succeed|success)
-              echo "Publicacao ja finalizada; nenhuma alteracao necessaria."
-              ;;
-            *)
-              gh api -X POST -H 'Accept: application/vnd.github+json' "repos/${REPO}/pages/deployments/${STALE_SHA}/cancel"
-              echo "Solicitacao de cancelamento do deploy antigo concluida."
-              ;;
-          esac
+          # Mantem a publicacao definitiva e qualquer nova publicacao.
+          for pair in '47900149084:89adca18a1cc01f75b056170a8c7647f2854ff6f' '47900357029:fa8c9ca606e90f28b6a99f250bff457d65d75b79'; do
+            id="${pair%%:*}"
+            sha="${pair#*:}"
+            run="$(gh api "repos/$REPO/actions/runs/$id")"
+            if ! jq -e --arg sha "$sha" '.name == "pages build and deployment" and .head_branch == "main" and .head_sha == $sha' <<< "$run" >/dev/null; then
+              echo "Execucao $id nao corresponde ao alvo esperado; ignorada."
+              continue
+            fi
+            status="$(jq -r .status <<< "$run")"
+            if [[ "$status" == "queued" || "$status" == "pending" || "$status" == "waiting" || "$status" == "in_progress" ]]; then
+              if ! gh api -X POST "repos/$REPO/actions/runs/$id/cancel"; then
+                latest="$(gh api "repos/$REPO/actions/runs/$id" --jq .status)"
+                [[ "$latest" == "completed" ]] || exit 1
+              fi
+              echo "Cancelamento solicitado para $id."
+            else
+              echo "Execucao $id ja esta em estado $status."
+            fi
+          done
+          gh api "repos/$REPO/actions/runs/47900359707" --jq '{id,status,conclusion,head_sha}'
