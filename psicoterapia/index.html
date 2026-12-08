@@ -2211,16 +2211,17 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
 
 #inicio .saudeVideoPlayer{display:block!important}#telessaude .teleGrid .tele{min-width:0}#telessaude .teleGrid .telePreviewImg{width:100%;object-fit:cover;aspect-ratio:5/3}#inicio .saudeHeroPoster{object-fit:contain!important}
 </style><style>#contato .psicoCTA h2{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:#fff!important;color:#fff!important;opacity:1!important}</style><style>
-#inicio .heroLead .psicoLeadMobile{display:none}
+#inicio .heroLead{background:linear-gradient(125deg,#4b0c8f 6%,#7334d8 57%,#00bde8 110%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
 @media(max-width:800px){
   #inicio.saudeHero{padding-top:14px!important}
   #inicio .heroGrid{width:min(460px,92vw)!important}
   #inicio h1{font-size:clamp(2.5rem,12vw,4.1rem)!important;line-height:1.12!important;letter-spacing:-.06em!important;margin:0 0 12px!important;padding:0 0 .04em!important}
   #inicio .videoPanel{width:min(100%,var(--saude-mobile-video-width,calc((100vh - 105px)*.5625 + 26px)))!important;max-width:100%!important;margin:0 auto var(--saude-mobile-espaco-apos-video,32px)!important;padding:12px!important;box-sizing:border-box!important;flex:none!important}
   #inicio .videoPanel .frame{width:100%!important;height:auto!important;aspect-ratio:9/16!important}
-  #inicio .heroLead{background:linear-gradient(125deg,#4b0c8f 6%,#7334d8 57%,#00bde8 110%)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;color:transparent!important}
-  #inicio .heroLead .psicoLeadDesktop{display:none}
-  #inicio .heroLead .psicoLeadMobile{display:inline}
+}
+</style><style id="psico-header-mobile-natural">
+@media(max-width:800px){
+ body .page > header.top{position:relative!important;inset:auto!important;transform:none!important;transition:none!important;visibility:visible!important;opacity:1!important}
 }
 </style></head><body><div class="page"><header class="top">
 <div class="wrap nav">
@@ -2230,7 +2231,7 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
 </header><main>
 <section class="hero saudeHero" id="inicio"><div class="wrap heroGrid">
 <div><span class="eyebrow">PromoVie · Desenvolvimento humano</span><h1>Psicoterapia</h1>
-<p class="heroLead"><span class="psicoLeadDesktop">Permita-se viver bem.</span><span class="psicoLeadMobile">Permita-se viver melhor.</span></p>
+<p class="heroLead">Permita-se viver melhor.</p>
 <p class="heroText">Nem sempre conseguimos compreender aquilo que sentimos. Nossas experiências, pensamentos e emoções influenciam escolhas, relações e comportamentos.</p>
 <p class="heroText">Mas não precisamos esperar adoecer para investir no autoconhecimento, desenvolver nossas potencialidades, superar dificuldades e melhorar nossa qualidade de vida.</p>
 <div class="heroActions"><a class="btn primary" href="https://wa.me/5527999417458?text=Ol%C3%A1%2C%20gostaria%20de%20saber%20mais%20sobre%20os%20atendimentos%20de%20Marco%20Polese." target="_blank" rel="noopener noreferrer">Agende seu atendimento</a></div></div>
@@ -2262,13 +2263,22 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
    const visual=window.visualViewport&&window.visualViewport.height;
    return visual>0?Math.min(window.innerHeight,visual):window.innerHeight;
  }
+ // Cabeçalho em fluxo normal, como em Saúde e Associações.
+ // Reconfirma a posição inicial após o navegador terminar a montagem,
+ // sem interferir na rolagem manual nem no retorno pelo histórico.
+ let opening=true;
+ const nav=window.performance&&performance.getEntriesByType('navigation')[0];
+ if(nav&&nav.type==='back_forward')opening=false;
+ function stopOpening(){opening=false;}
+ ['touchstart','pointerdown','wheel','keydown'].forEach(type=>
+   window.addEventListener(type,stopOpening,{passive:true,once:true}));
  function showHeroFirst(){
-   if(!mobile.matches||location.hash||window.scrollY>2)return;
-   const nav=window.performance&&performance.getEntriesByType('navigation')[0];
-   if(nav&&nav.type!=='navigate')return;
+   if(!opening||!mobile.matches||location.hash)return;
+   const target=Math.ceil(heroTop());
+   if(window.scrollY>=target||window.scrollY>target+2)return;
    const previousBehavior=root.style.scrollBehavior;
    root.style.scrollBehavior='auto';
-   window.scrollTo(0,Math.round(heroTop()));
+   window.scrollTo({top:target,left:0,behavior:'instant'});
    root.style.scrollBehavior=previousBehavior;
  }
  function fitFirstScreen(){
@@ -2296,11 +2306,17 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
  window.addEventListener('resize',fitIfNearTop,{passive:true});
  window.addEventListener('orientationchange',fitFirstScreen,{passive:true});
  if(window.visualViewport)window.visualViewport.addEventListener('resize',fitIfNearTop,{passive:true});
- window.addEventListener('pageshow',fitIfNearTop);
- if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitIfNearTop);
+ function alignOpening(){showHeroFirst();fitIfNearTop();}
+ window.addEventListener('pageshow',e=>{
+   if(e.persisted)stopOpening();
+   alignOpening();
+   requestAnimationFrame(alignOpening);
+ });
+ window.addEventListener('load',()=>requestAnimationFrame(alignOpening),{once:true});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(alignOpening);
  showHeroFirst();
  fitFirstScreen();
- requestAnimationFrame(fitIfNearTop);
+ requestAnimationFrame(alignOpening);
 })();
 </script><script>
 (function(){
