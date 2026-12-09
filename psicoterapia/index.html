@@ -2235,13 +2235,15 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
 #inicio .saudeVideoPlayer.is-playing.is-paused .saudeHeroPlayBadge{opacity:1!important;visibility:visible!important}
 #inicio .saudeVideoPlayer.is-loading .saudeHeroPlayBadge{opacity:1!important;visibility:visible!important}
 #inicio .saudeVideoPlayer.is-loading .saudeHeroPlay{cursor:progress!important}
+#inicio .saudeVideoPlayer .saudeHeroPlay,#inicio .saudeVideoPlayer .saudeHeroPlayBadge{-webkit-tap-highlight-color:transparent!important;transition:none!important}
+#inicio .saudeVideoPlayer .saudeHeroPlay:active{background:transparent!important;box-shadow:none!important}
 #inicio .saudeVideoPlayer.is-playing.is-loading .saudeHeroPlayBadge{opacity:0!important;visibility:hidden!important}
 #inicio #psicoVideoControls{position:relative;display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:5px 8px;border-radius:12px;background:rgba(255,255,255,.94);color:#35225a;font-size:.7rem;box-shadow:0 2px 8px rgba(45,24,75,.1)}
 #inicio #psicoVideoControls[hidden]{display:none!important}
 #inicio #psicoVideoToggle{display:flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;padding:0;border:0;border-radius:8px;background:#f3eafd;color:#4b0c8f;font-size:15px;font-weight:700;cursor:pointer;flex:none;box-shadow:none}
 #inicio #psicoVideoSeek{flex:1;min-width:0;width:100%;margin:0;accent-color:#7334d8;cursor:pointer}
 #inicio #psicoVideoTime{white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
-#psicoVideoStatus{position:absolute;z-index:8;left:8px;right:8px;bottom:53px;margin:0;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.94);color:#35225a;font-size:.75rem;line-height:1.3;text-align:center;pointer-events:none}
+#psicoVideoStatus{position:relative;margin:8px 0 0;padding:0;background:transparent;color:#35225a;font-size:.75rem;line-height:1.3;text-align:center;pointer-events:none}
 #psicoVideoStatus[hidden]{display:none!important}
 </style></head><body><div class="page"><header class="top">
 <div class="wrap nav">
@@ -2259,7 +2261,8 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
     <div class="frame saudeVideoPlayer" id="saudeVideoPlayer"><video id="heroVideo" playsinline webkit-playsinline preload="metadata" poster="https://static.wixstatic.com/media/279d86_a03d2a84125b4818a9c036174ac30a19~mv2.jpg" aria-label="Marco Polese, Psicoterapia e Telessaúde PromoVie">
       <source src="https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/file" type="video/mp4">
       Seu navegador não conseguiu reproduzir este vídeo.
-    </video><img class="saudeHeroPoster" src="https://static.wixstatic.com/media/279d86_a03d2a84125b4818a9c036174ac30a19~mv2.jpg" alt="" aria-hidden="true" width="270" height="480" loading="eager" decoding="async" fetchpriority="high"><button class="saudeHeroPlay" id="saudeHeroPlay" type="button" aria-label="Reproduzir vídeo de apresentação de Marco Polese"><span class="saudeHeroPlayBadge" aria-hidden="true"></span></button><p id="psicoVideoStatus" role="status" aria-live="polite" hidden></p></div>
+    </video><img class="saudeHeroPoster" src="https://static.wixstatic.com/media/279d86_a03d2a84125b4818a9c036174ac30a19~mv2.jpg" alt="" aria-hidden="true" width="270" height="480" loading="eager" decoding="async" fetchpriority="high"><button class="saudeHeroPlay" id="saudeHeroPlay" type="button" aria-label="Reproduzir vídeo de apresentação de Marco Polese"><span class="saudeHeroPlayBadge" aria-hidden="true"></span></button></div>
+    <p id="psicoVideoStatus" role="status" aria-live="polite" hidden></p>
     <div id="psicoVideoControls" hidden><button id="psicoVideoToggle" type="button" aria-label="Pausar vídeo">Ⅱ</button><input id="psicoVideoSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição do vídeo"><span id="psicoVideoTime">0:00</span></div>
   </div>
 </div></section>
@@ -2420,7 +2423,7 @@ function begin(){
  holder.classList.remove('is-paused');holder.classList.add('is-loading');
  button.disabled=true;say('');
  if(video.error){video.src=sources[sourceIndex];video.load();}
- noteTimer=setTimeout(()=>{if(loading&&attempt===id)say('Carregando vídeo…');},350);
+ // Carregamento silencioso: mantém a capa sem tarja temporária.
  timer=setTimeout(()=>{if(loading&&attempt===id)failure();},15000);
  try{
    const p=video.play();
@@ -2464,7 +2467,7 @@ video.addEventListener('pause',()=>{
  if(started){holder.classList.add('is-paused');controls.hidden=false;nativeOff();say('');update();}
 });
 video.addEventListener('ended',()=>{++attempt;restore();try{video.currentTime=0;}catch(e){}});
-video.addEventListener('waiting',()=>{if(started&&!video.paused)say('Carregando vídeo…');});
+// Durante buffering, mantém o último quadro sem sobrepor avisos.
 video.addEventListener('canplay',()=>{if(started&&!loading)say('');});
 update();
 })();
