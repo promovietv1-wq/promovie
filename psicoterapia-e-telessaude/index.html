@@ -2225,7 +2225,7 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
 }
 </style><style id="psico-video-reproducao">
 /* Sem controles nativos nem camada escura do Safari. A capa permanece até o primeiro quadro. */
-#inicio .saudeVideoPlayer video{pointer-events:none!important;opacity:0!important}
+#inicio .saudeVideoPlayer video{pointer-events:none!important;opacity:1!important}
 #inicio .saudeVideoPlayer.is-playing video{opacity:1!important}
 #inicio .saudeVideoPlayer video::-webkit-media-controls{display:none!important}
 #inicio .saudeVideoPlayer video::-webkit-media-controls-enclosure{display:none!important}
@@ -2267,9 +2267,7 @@ main .head p, main .card p, main .cgHeroText, main .cgContactCopy p {
 <p class="heroText">Mas não precisamos esperar adoecer para investir no autoconhecimento, desenvolver nossas potencialidades, superar dificuldades e melhorar nossa qualidade de vida.</p>
 <div class="heroActions"><a class="btn primary" href="https://wa.me/5527999417458?text=Ol%C3%A1%2C%20gostaria%20de%20saber%20mais%20sobre%20os%20atendimentos%20de%20Marco%20Polese." target="_blank" rel="noopener noreferrer">Agende seu atendimento</a></div></div>
 <div id="video-principal" class="videoPanel" aria-label="Vídeo de apresentação de Marco Polese">
-    <div class="frame saudeVideoPlayer" id="saudeVideoPlayer"><video id="heroVideo" playsinline webkit-playsinline preload="auto" poster="https://static.wixstatic.com/media/279d86_a03d2a84125b4818a9c036174ac30a19~mv2.jpg" aria-label="Marco Polese, Psicoterapia e Telessaúde PromoVie">
-      <source src="https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/360p/mp4/file.mp4" type="video/mp4">
-      <source src="https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/file" type="video/mp4">
+    <div class="frame saudeVideoPlayer" id="saudeVideoPlayer"><video id="heroVideo" playsinline webkit-playsinline preload="auto" src="https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/360p/mp4/file.mp4" poster="https://static.wixstatic.com/media/279d86_a03d2a84125b4818a9c036174ac30a19~mv2.jpg" aria-label="Marco Polese, Psicoterapia e Telessaúde PromoVie">
       Seu navegador não conseguiu reproduzir este vídeo.
     </video><img class="saudeHeroPoster" src="https://static.wixstatic.com/media/279d86_a03d2a84125b4818a9c036174ac30a19~mv2.jpg" alt="" aria-hidden="true" width="270" height="480" loading="eager" decoding="async" fetchpriority="high"><button class="saudeHeroPlay" id="saudeHeroPlay" type="button" aria-label="Reproduzir vídeo de apresentação de Marco Polese"><span class="saudeHeroPlayBadge" aria-hidden="true"></span></button></div>
     <p id="psicoVideoStatus" role="status" aria-live="polite" hidden></p>
@@ -2390,12 +2388,11 @@ const seek=document.getElementById('psicoVideoSeek');
 const time=document.getElementById('psicoVideoTime');
 const toggle=document.getElementById('psicoVideoToggle');
 if(!button||!video||!holder||!status||!controls||!seek||!time||!toggle)return;
-const sources=["https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/360p/mp4/file.mp4","https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/file","https://video.wixstatic.com/video/279d86_c0aec217c0fd44f6a92551f945101c0b/360p/mp4/file.mp4","https://video.wixstatic.com/video/279d86_c0aec217c0fd44f6a92551f945101c0b/file"];
-let sourceIndex=0,attempt=0,loading=false,started=false,timer=0,noteTimer=0,retries=0;
-const nativeOff=()=>{video.controls=false;video.removeAttribute('controls');};
-nativeOff();
+const sources=["https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/360p/mp4/file.mp4","https://video.wixstatic.com/video/279d86_c0aec217c0fd44f6a92551f945101c0b/360p/mp4/file.mp4","https://video.wixstatic.com/video/279d86_1681154171cf484485a2ce0a881cd0a5/file"];
+let sourceIndex=0,attempt=0,loading=false,started=false,noteTimer=0;
+video.controls=false;video.playsInline=true;
 const say=t=>{status.textContent=t;status.hidden=!t;};
-function clear(){clearTimeout(timer);clearTimeout(noteTimer);timer=0;noteTimer=0;}
+const clear=()=>{clearTimeout(noteTimer);noteTimer=0;};
 function update(){
  const playing=!video.paused&&!video.ended;
  toggle.textContent=playing?'Ⅱ':'▶';
@@ -2407,49 +2404,44 @@ function update(){
  else{seek.disabled=true;time.textContent=fmt(t);}
 }
 function restore(message=''){
- clear();loading=false;started=false;nativeOff();
+ clear();loading=false;started=false;
  holder.classList.remove('is-loading','is-playing','is-paused');
  button.disabled=false;controls.hidden=true;say(message);update();
 }
-function failure(){
- if(!loading&&!started)return;
- const retry=loading&&!started&&retries<1;
- ++attempt;
- restore(retry?'':'Não foi possível carregar. Toque para tentar novamente.');
- try{video.pause();}catch(e){}
- sourceIndex=(sourceIndex+1)%sources.length;
- video.src=sources[sourceIndex];
- video.load();
- if(retry){retries++;begin(true);}
-}
 function reveal(){
  if(video.paused||video.ended||video.readyState<2)return;
- clear();loading=false;started=true;nativeOff();
+ clear();loading=false;started=true;
  holder.classList.remove('is-loading','is-paused');
  holder.classList.add('is-playing');
- button.disabled=false;controls.hidden=false;say('');update();
+ controls.hidden=false;say('');update();
 }
-function begin(isRetry=false){
- if(loading)return;
- if(!isRetry)retries=0;
+function failed(){
+ if(!loading&&!started)return;
+ ++attempt;
+ const next=sourceIndex+1;
+ if(next>=sources.length){sourceIndex=0;restore('Não foi possível reproduzir. Toque para tentar novamente.');return;}
+ sourceIndex=next;video.src=sources[sourceIndex];begin();
+}
+function begin(){
  const id=++attempt;
- loading=true;nativeOff();video.playsInline=true;
+ clear();loading=true;
  holder.classList.remove('is-paused');holder.classList.add('is-loading');
- button.disabled=true;say('');
- if(video.error){video.src=sources[sourceIndex];video.load();}
- // Carregamento silencioso: mantém a capa sem tarja temporária.
- timer=setTimeout(()=>{if(loading&&attempt===id)failure();},12000);
+ button.disabled=false;say('');
+ if(video.error){video.src=sources[sourceIndex];}
+ // Não reinicia nem interrompe a transferência enquanto a conexão estiver lenta.
+ noteTimer=setTimeout(()=>{if(loading&&id===attempt)say('Carregando vídeo…');},1800);
  try{
-   const p=video.play();
-   if(p&&typeof p.catch==='function')p.catch(e=>{
-     if(id!==attempt)return;
-     if(e&&e.name==='NotAllowedError'){++attempt;try{video.pause();}catch(_){}restore('Toque novamente para reproduzir.');}
-     else if(loading)failure();
-   });
- }catch(e){if(id===attempt&&loading)failure();}
+  const p=video.play();
+  if(p&&typeof p.then==='function')p.then(()=>{if(id===attempt)reveal();}).catch(e=>{
+   if(id!==attempt)return;
+   if(e&&e.name==='NotAllowedError'){restore('Toque para reproduzir.');}
+   else if(e&&e.name==='AbortError'){if(loading)restore('Toque para reproduzir.');}
+   else failed();
+  });
+ }catch(e){if(id===attempt)failed();}
 }
 function action(){
- if(loading)return;
+ if(loading){++attempt;video.pause();restore();return;}
  if(started&&!video.paused&&!video.ended){video.pause();return;}
  begin();
 }
@@ -2459,30 +2451,18 @@ seek.addEventListener('input',()=>{
  if(Number.isFinite(video.duration)&&video.duration>0)video.currentTime=Number(seek.value)/1000*video.duration;
  update();
 });
-video.addEventListener('playing',()=>{
- if(!loading&&!started)return;
- if(started){reveal();return;}
- if(typeof video.requestVideoFrameCallback==='function'){
-   const id=attempt;
-   video.requestVideoFrameCallback(()=>{if(attempt===id&&loading)reveal();});
- }else reveal();
-});
+// Exibe o vídeo assim que o navegador confirma a reprodução, sem aguardar callbacks extras.
+video.addEventListener('playing',()=>{if(loading||started)reveal();});
+video.addEventListener('loadeddata',()=>{if(loading&&!video.paused&&video.readyState>=3)reveal();});
 video.addEventListener('timeupdate',()=>{if(loading&&!video.paused&&video.currentTime>0)reveal();update();});
 video.addEventListener('loadedmetadata',update);
 video.addEventListener('durationchange',update);
-video.addEventListener('error',failure);
+video.addEventListener('error',failed);
 video.addEventListener('pause',()=>{
- if(video.ended)return;
- if(loading){
-   if(video.readyState<2)return;
-   ++attempt;clear();loading=false;button.disabled=false;
-   holder.classList.remove('is-loading');
-   if(!started){restore('Toque novamente para reproduzir.');return;}
- }
- if(started){holder.classList.add('is-paused');controls.hidden=false;nativeOff();say('');update();}
+ if(video.ended||loading)return;
+ if(started){holder.classList.add('is-paused');controls.hidden=false;update();}
 });
 video.addEventListener('ended',()=>{++attempt;restore();try{video.currentTime=0;}catch(e){}});
-// Durante buffering, mantém o último quadro sem sobrepor avisos.
 video.addEventListener('canplay',()=>{if(started&&!loading)say('');});
 update();
 })();
