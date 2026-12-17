@@ -44,7 +44,7 @@ body.pvVideoExpanded main{z-index:100}
 #videoHost{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important}
 #videoHost:not([hidden]){display:block!important}
 #videoHost[hidden]{display:none!important}
-#videoHost iframe,#ytFrame{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:none!important}
+#videoHost iframe,#ytFrame{display:block!important;position:absolute!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:none!important}
 #video-principal.pvExpanded,#video-principal:fullscreen{width:100%;max-width:none}
 #video-principal.pvExpanded .frame,#video-principal:fullscreen .frame{width:min(100%,calc((100vh - 110px)*1.777778));width:min(100%,calc((100dvh - 110px)*1.777778));height:auto;aspect-ratio:16/9}
 @media(max-width:980px){.heroGrid{grid-template-columns:minmax(0,1fr);gap:18px}.heroVideoColumn{width:100%}.heroVideoColumn .heroActions{margin-top:14px}}
@@ -73,17 +73,47 @@ const id='Px54tGh4Ub8',cover=document.getElementById('playVideo'),host=document.
 let player=null,active=false,generation=0,apiLoaded=false,apiLoading=false;
 const panel=document.getElementById('video-principal'),expand=document.getElementById('expandVideo'),expandLabel=document.getElementById('expandVideoLabel'),expandIcon=document.getElementById('expandVideoIcon');
 let expanded=false,requestedNative=false;
-function setExpanded(value){expanded=value;panel.classList.toggle('pvExpanded',value);document.body.classList.toggle('pvVideoExpanded',value);expand.setAttribute('aria-pressed',String(value));expand.setAttribute('aria-label',value?'Voltar ao tamanho normal':'Ampliar vídeo');expandLabel.textContent=value?'Voltar ao tamanho normal':'Ampliar vídeo';expandIcon.setAttribute('d',value?'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3':'M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5');}
+const videoFrame=panel.querySelector('.frame');
+let measuredWidth=0,measuredHeight=0,resizeRAF=0;
+function syncPlayerSize(force=false){
+  if(!active)return;
+  const f=host.querySelector('iframe');
+  if(!f)return;
+  const w=Math.round(videoFrame.clientWidth),h=Math.round(videoFrame.clientHeight);
+  if(w<1||h<1)return;
+  const changed=w!==measuredWidth||h!==measuredHeight;
+  if(!changed&&!force)return;
+  measuredWidth=w;measuredHeight=h;
+  // HTML iframe dimensions must be numeric CSS pixels, not percentage strings.
+  f.setAttribute('width',String(w));f.setAttribute('height',String(h));
+  if(player&&typeof player.setSize==='function'){try{player.setSize(w,h);}catch(e){}}
+  f.style.setProperty('width',w+'px','important');
+  f.style.setProperty('height',h+'px','important');
+  f.style.setProperty('min-width','0','important');
+  f.style.setProperty('min-height','0','important');
+  f.style.setProperty('max-width','none','important');
+  f.style.setProperty('max-height','none','important');
+  f.style.setProperty('position','absolute','important');
+  f.style.setProperty('left','0','important');f.style.setProperty('top','0','important');
+}
+function queuePlayerSize(){if(resizeRAF)cancelAnimationFrame(resizeRAF);resizeRAF=requestAnimationFrame(()=>{resizeRAF=0;syncPlayerSize();});}
+if(window.ResizeObserver)new ResizeObserver(queuePlayerSize).observe(videoFrame);
+window.addEventListener('resize',queuePlayerSize,{passive:true});
+window.addEventListener('orientationchange',queuePlayerSize,{passive:true});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',queuePlayerSize,{passive:true});
+document.addEventListener('fullscreenchange',queuePlayerSize);
+
+function setExpanded(value){expanded=value;panel.classList.toggle('pvExpanded',value);document.body.classList.toggle('pvVideoExpanded',value);expand.setAttribute('aria-pressed',String(value));expand.setAttribute('aria-label',value?'Voltar ao tamanho normal':'Ampliar vídeo');expandLabel.textContent=value?'Voltar ao tamanho normal':'Ampliar vídeo';queuePlayerSize();expandIcon.setAttribute('d',value?'M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3':'M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5');}
 function normalSize(){requestedNative=false;setExpanded(false);if(document.fullscreenElement===panel&&document.exitFullscreen){try{return Promise.resolve(document.exitFullscreen()).catch(()=>{});}catch(e){}}return Promise.resolve();}
 expand.addEventListener('click',()=>{if(expanded){normalSize();return;}setExpanded(true);if(panel.requestFullscreen&&document.fullscreenEnabled){try{requestedNative=true;Promise.resolve(panel.requestFullscreen()).then(()=>{if(!expanded&&document.fullscreenElement===panel&&document.exitFullscreen)return document.exitFullscreen();}).catch(()=>{requestedNative=false;});}catch(e){requestedNative=false;}}});
 document.addEventListener('fullscreenchange',()=>{if(requestedNative&&!document.fullscreenElement){requestedNative=false;setExpanded(false);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded)normalSize();});
 
 function say(t){status.textContent=t;status.hidden=!t;}
-function restore(ended=false){generation++;active=false;try{if(player&&player.destroy)player.destroy();}catch(e){}player=null;host.replaceChildren();host.hidden=true;cover.hidden=false;close.hidden=true;cover.disabled=false;say(ended?'Vídeo concluído. Continue a leitura abaixo.':'');normalSize().then(()=>{if(ended)document.getElementById('entenda').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});}
-function attach(g){if(!active||g!==generation||player||!window.YT||!YT.Player)return;try{player=new YT.Player('ytFrame',{events:{onReady(e){if(!active||g!==generation)return;try{if(e.target.getCurrentTime()<4.8)e.target.seekTo(5,true);}catch(err){}},onStateChange(e){if(!active||g!==generation)return;if(e.data===YT.PlayerState.ENDED)restore(true);else if(e.data===YT.PlayerState.PLAYING)say('');},onError(){if(active&&g===generation)say('O vídeo não pôde ser reproduzido aqui. O link da publicação original está nas referências ao final da página.');}}});}catch(e){say('Use os controles do player ou consulte a referência ao final da página.');}}
+function restore(ended=false){generation++;active=false;measuredWidth=0;measuredHeight=0;try{if(player&&player.destroy)player.destroy();}catch(e){}player=null;host.replaceChildren();host.hidden=true;cover.hidden=false;close.hidden=true;cover.disabled=false;say(ended?'Vídeo concluído. Continue a leitura abaixo.':'');normalSize().then(()=>{if(ended)document.getElementById('entenda').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});}
+function attach(g){if(!active||g!==generation||player||!window.YT||!YT.Player)return;try{player=new YT.Player('ytFrame',{events:{onReady(e){if(!active||g!==generation)return;syncPlayerSize(true);try{if(e.target.getCurrentTime()<4.8)e.target.seekTo(5,true);}catch(err){}},onStateChange(e){if(!active||g!==generation)return;if(e.data===YT.PlayerState.ENDED)restore(true);else if(e.data===YT.PlayerState.PLAYING){syncPlayerSize(true);say('');}},onError(){if(active&&g===generation)say('O vídeo não pôde ser reproduzido aqui. O link da publicação original está nas referências ao final da página.');}}});}catch(e){say('Use os controles do player ou consulte a referência ao final da página.');}}
 function loadApi(){if(apiLoaded||apiLoading)return;if(window.YT&&YT.Player){apiLoaded=true;attach(generation);return;}apiLoading=true;window.onYouTubeIframeAPIReady=()=>{apiLoaded=true;apiLoading=false;attach(generation);};const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;s.onerror=()=>{apiLoading=false;if(active)say('Use os controles do player. Para retornar, selecione Voltar à página.');};document.head.appendChild(s);}
-cover.addEventListener('click',()=>{if(active)return;active=true;const g=++generation;cover.hidden=true;host.hidden=false;close.hidden=false;const f=document.createElement('iframe');f.id='ytFrame';f.width='100%';f.height='100%';f.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;display:block';f.title='Respiração diafragmática, Hospital de Clínicas de Porto Alegre';f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';f.referrerPolicy='strict-origin-when-cross-origin';const p=new URLSearchParams({start:'5',autoplay:'1',playsinline:'1',enablejsapi:'1',rel:'0',fs:'0',hl:'pt-BR',origin:location.origin});f.src='https://www.youtube.com/embed/'+id+'?'+p.toString();host.appendChild(f);say('');if(apiLoaded||window.YT&&YT.Player)attach(g);else loadApi();});
+cover.addEventListener('click',()=>{if(active)return;active=true;const g=++generation;cover.hidden=true;host.hidden=false;close.hidden=false;const f=document.createElement('iframe');f.id='ytFrame';const w=Math.max(1,Math.round(videoFrame.clientWidth)),h=Math.max(1,Math.round(videoFrame.clientHeight));f.width=String(w);f.height=String(h);f.style.cssText='position:absolute;left:0;top:0;width:'+w+'px;height:'+h+'px;border:0;display:block';f.title='Respiração diafragmática, Hospital de Clínicas de Porto Alegre';f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';f.referrerPolicy='strict-origin-when-cross-origin';const p=new URLSearchParams({start:'5',autoplay:'1',playsinline:'1',enablejsapi:'1',rel:'0',fs:'0',hl:'pt-BR',origin:location.origin});f.src='https://www.youtube.com/embed/'+id+'?'+p.toString();host.appendChild(f);syncPlayerSize(true);f.addEventListener('load',()=>{if(active&&g===generation)syncPlayerSize(true);});say('');if(apiLoaded||window.YT&&YT.Player)attach(g);else loadApi();});
 close.addEventListener('click',()=>restore(false));
 document.querySelectorAll('.pvCareMark').forEach(b=>{b.addEventListener('click',()=>{const open=b.getAttribute('aria-expanded')==='true';document.querySelectorAll('.pvCareMark').forEach(x=>{x.setAttribute('aria-expanded','false');const n=x.parentElement.querySelector('.pvLocalTip');if(n)n.remove();});if(!open){b.setAttribute('aria-expanded','true');const p=document.createElement('p');p.className='pvLocalTip';p.setAttribute('role','status');p.style.cssText='padding:10px 14px;background:#f7f4ff;color:#4b0c8f;font-size:.8rem;margin:0';p.textContent=b.dataset.pvTip||'';b.parentElement.appendChild(p);}});});
 })();
