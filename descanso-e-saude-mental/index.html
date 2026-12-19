@@ -177,18 +177,18 @@ main>section#informacoes{padding-top:24px}
 #video-principal .videoCaption{font-size:.8rem;line-height:1.45}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style><style id="pv-descanso-player-16x9">
-#inicio .heroVideoColumn{width:min(100%,800px)}
+</style><style id="pv-descanso-player-4x3">
+#inicio .heroVideoColumn{width:min(100%,760px)}
 #video-principal{padding:8px;overflow:hidden;background:#fff}
-#video-principal .frame{aspect-ratio:16/9!important;background:#fff}
+#video-principal .frame{aspect-ratio:4/3!important;background:#fff}
 #video-principal .videoCover{background:#fff}
-#video-principal .videoCover img{object-fit:cover;object-position:center;width:100%;height:100%;background:#fff}
-#video-principal .frame.pvPlaying{display:block!important;aspect-ratio:16/9!important;overflow:hidden!important;border-radius:17px!important;background:#fff!important;min-height:200px!important}
-#video-principal .frame.pvPlaying>iframe.pvYoutube{height:100%!important;width:100%!important;aspect-ratio:16/9!important;min-height:200px!important;max-height:none!important;background:#fff!important}
+#video-principal .videoCover img{object-fit:contain;object-position:center;width:100%;height:100%;background:#fff}
+#video-principal .frame.pvPlaying{display:block!important;aspect-ratio:4/3!important;overflow:hidden!important;border-radius:17px!important;background:#fff!important;min-height:200px!important}
+#video-principal .frame.pvPlaying>iframe.pvYoutube{height:100%!important;width:100%!important;aspect-ratio:4/3!important;min-height:200px!important;max-height:none!important;background:#fff!important}
 #video-principal:has(.pvPlaying){overflow:hidden!important;box-shadow:var(--shadow-soft-premium)!important}
 #video-principal #videoStatus{padding:8px 5px 0;margin:0;font-size:.83rem}
 @media(max-width:620px){#video-principal .frame{min-height:200px}#video-principal .frame.pvPlaying{border-radius:13px!important}#video-principal{padding:7px}}
-@supports not (aspect-ratio:16/9){#video-principal .frame.pvPlaying>iframe.pvYoutube{height:calc(92vw * .5625)!important}}
+@supports not (aspect-ratio:4/3){#video-principal .frame.pvPlaying>iframe.pvYoutube{height:calc(92vw * .75)!important}}
 </style></head><body><div class="page"><main>
 <section class="hero" id="inicio"><div class="wrap heroGrid"><div><h1><span class="grad title-descanso">Descanso</span><span class="grad title-saude">e Saúde Mental</span></h1><p class="heroText">Descansar não é perder tempo. É respeitar uma necessidade do organismo. Entenda como as pausas e o sono de qualidade favorecem a recuperação do corpo, o equilíbrio emocional e a capacidade de lidar com os desafios do dia a dia.</p></div>
 <div class="heroVideoColumn"><div class="videoPanel" id="video-principal" aria-label="Vídeo educativo sobre o sono"><div class="frame"><button class="videoCover" id="playVideo" type="button" aria-label="Reproduzir vídeo: Dormir faz bem para o cérebro?"><img src="./capa-descanso-animacao.jpg" alt="Ilustração de um personagem dormindo em uma cama azul, ao lado de um despertador" width="1200" height="900" fetchpriority="high"><span class="playBadge" aria-hidden="true">▶</span></button></div><p id="videoStatus" role="status" aria-live="polite" hidden></p></div></div></div></section>
@@ -213,7 +213,7 @@ function restore(ended=false,error=''){generation++;active=false;try{if(player&&
 function attach(g){if(!active||g!==generation||player||!iframe||!window.YT||!YT.Player)return;try{player=new YT.Player(iframe,{events:{onReady(e){if(!active||g!==generation)return;try{const state=e.target.getPlayerState();if(state===YT.PlayerState.UNSTARTED||state===YT.PlayerState.CUED){e.target.seekTo(startSecond,true);e.target.playVideo()}}catch(_){}},onStateChange(e){if(!active||g!==generation)return;if(e.data===YT.PlayerState.ENDED)restore(true);else if(e.data===YT.PlayerState.PLAYING)say('')},onError(){if(active&&g===generation)restore(false,'Não foi possível reproduzir o vídeo. A publicação original está nas referências.')}}})}catch(e){}}
 function loadApi(){if(window.YT&&YT.Player){attach(generation);return}if(apiLoading)return;apiLoading=true;window.onYouTubeIframeAPIReady=()=>{apiLoading=false;attach(generation)};const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;script.onerror=()=>{apiLoading=false;script.remove()};document.head.appendChild(script)}
 cover.addEventListener('click',()=>{if(active)return;active=true;const g=++generation;cover.hidden=true;frame.classList.add('pvPlaying');document.body.classList.add('pvVideoActive');say('');
-const f=document.createElement('iframe');iframe=f;f.id='ytFrame';f.className='pvYoutube';f.title='Dormir faz bem para o cérebro? Hospital Israelita Albert Einstein';f.width='640';f.height='360';f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';f.referrerPolicy='strict-origin-when-cross-origin';
+const f=document.createElement('iframe');iframe=f;f.id='ytFrame';f.className='pvYoutube';f.title='Dormir faz bem para o cérebro? Hospital Israelita Albert Einstein';f.width='640';f.height='480';f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';f.referrerPolicy='strict-origin-when-cross-origin';
 const p=new URLSearchParams({start:String(startSecond),autoplay:'1',playsinline:'1',enablejsapi:'1',rel:'0',fs:'0',hl:'pt-BR',origin:location.origin});f.src='https://www.youtube.com/embed/'+id+'?'+p.toString();frame.appendChild(f);f.addEventListener('load',()=>{if(active&&g===generation)attach(g)},{once:true});loadApi()});
 loadApi();
 })();
