@@ -95,3 +95,6 @@
 
 /* Preserve the proportions of the original CD6 brand artwork. */
 .portal-brand img,.footer-logo{height:auto!important;max-width:100%;aspect-ratio:294 / 144;object-fit:contain;display:block}
+
+/* Single online appointment card, centered with comfortable spacing. */
+.care-page #conceito .psicoPoints{grid-template-columns:minmax(0,1fr);max-width:570px;margin-inline:auto}.care-page #conceito .psicoPoints .card{text-align:center;padding:27px 25px}.care-page #conceito .psicoPoints .card h3{font-size:1.28rem}
