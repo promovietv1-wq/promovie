@@ -92,3 +92,6 @@
 }
 @media(max-width:340px){.portal-brand img{width:96px}.portal-nav-link{font-size:.73rem;padding:8px}.wrap{width:calc(100% - 26px)}.care-page .teleGrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Preserve the proportions of the original CD6 brand artwork. */
+.portal-brand img,.footer-logo{height:auto!important;max-width:100%;aspect-ratio:294 / 144;object-fit:contain;display:block}
