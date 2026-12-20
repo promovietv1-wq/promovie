@@ -63,7 +63,7 @@ function prepare(playNow){
   f.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';
   f.referrerPolicy='strict-origin-when-cross-origin';
   f.hidden=!playNow;
-  const params=new URLSearchParams({start:String(startSecond),autoplay:playNow?'1':'0',playsinline:'1',enablejsapi:'1',rel:'0',fs:'0',hl:'pt-BR',origin:location.origin});
+  const params=new URLSearchParams({start:String(startSecond),autoplay:playNow?'1':'0',playsinline:'1',enablejsapi:'1',rel:'0',cc_load_policy:'0',iv_load_policy:'3',fs:'0',hl:'pt-BR',origin:location.origin});
   f.src='https://www.youtube.com/embed/'+videoId+'?'+params.toString();
   frame.appendChild(f);
   f.addEventListener('load',attach,{once:true});
