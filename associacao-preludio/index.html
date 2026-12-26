@@ -142,35 +142,58 @@ body.join-open{overflow:hidden}
   const featured = document.getElementById('carcara-video');
   const soundButton = document.getElementById('carcara-sound');
   if (!featured || !soundButton) return;
+  let waitingForInteraction = false;
+  let visitorChoseSound = false;
   function syncSound() {
     const silent = featured.muted || featured.volume === 0;
     soundButton.textContent = silent ? 'Ativar som' : 'Silenciar';
     soundButton.setAttribute('aria-label', silent ? 'Ativar som do vídeo do Carcará' : 'Silenciar vídeo do Carcará');
     soundButton.setAttribute('aria-pressed', String(silent));
   }
+  function enableSound() {
+    waitingForInteraction = false;
+    featured.muted = false;
+    if (featured.volume === 0) featured.volume = 1;
+    syncSound();
+    featured.play().catch(() => {
+      // Alguns navegadores ainda exigem um toque diretamente no controle.
+      if (!visitorChoseSound && (!active || active === featured)) {
+        waitingForInteraction = true;
+        featured.muted = true;
+        syncSound();
+        featured.play().catch(() => {});
+      }
+    });
+  }
   soundButton.addEventListener('click', () => {
+    visitorChoseSound = true;
+    waitingForInteraction = false;
     if (featured.muted || featured.volume === 0) {
-      featured.muted = false;
-      if (featured.volume === 0) featured.volume = 1;
-      if (featured.paused) featured.play().catch(() => {});
+      enableSound();
     } else {
       featured.muted = true;
+      syncSound();
     }
-    syncSound();
   });
   featured.addEventListener('volumechange', syncSound);
+  // A primeira interação real pode liberar o áudio se a reprodução inicial tiver sido bloqueada.
+  function firstInteraction(event) {
+    if (!waitingForInteraction || visitorChoseSound || !event.isTrusted || (active && active !== featured)) return;
+    if (event.target.closest && event.target.closest('button,a,input,select,textarea,video,dialog,.player:not(.featured-player)')) return;
+    enableSound();
+  }
+  document.addEventListener('click', firstInteraction, true);
   syncSound();
-  // Tenta reproduzir com a faixa de áudio original; se o navegador exigir um gesto do usuário, inicia silenciosamente.
-  const begin = () => {
-    if (active && active !== featured) return;
+  // Começa com áudio sempre que permitido; o vídeo continua em loop mesmo quando o áudio requer interação.
+  if (!active || active === featured) {
     featured.play().catch(() => {
-      if (active && active !== featured) return;
+      if (visitorChoseSound || (active && active !== featured)) return;
+      waitingForInteraction = true;
       featured.muted = true;
       syncSound();
       featured.play().catch(() => {});
     });
-  };
-  begin();
+  }
 })();
 
 (()=>{const d=document.getElementById('comunicacao'),open=document.querySelector('.refs-trigger'),close=d.querySelector('.refs-close');open.addEventListener('click',()=>{if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');close.focus()});close.addEventListener('click',()=>{if(typeof d.close==='function')d.close();else d.removeAttribute('open');open.focus()});d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});d.addEventListener('close',()=>open.focus());})();
